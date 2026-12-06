@@ -69,6 +69,7 @@
 #include "pokey.h"
 #include "memory.h"
 #include "monitor.h"
+#include "remote.h"
 #ifndef BASIC
 #include "statesav.h"
 #ifndef __PLUS
@@ -378,6 +379,12 @@ void CPU_NMI(void)
 	UBYTE data;
 #endif
 
+#ifdef RPC_ENABLED
+	/* A machine stopped by the debugger must not take an interrupt: it would push PC
+	   and jump to the OS handler, so a breakpoint would appear to land in the NMI entry. */
+	if (REMOTE_Stopped())
+		return;
+#endif
 	if(CPU_delayed_nmi > 0)
 		CPU_GO(ANTIC_xpos_limit + CPU_delayed_nmi);
 
@@ -621,6 +628,9 @@ void CPU_GO(int limit)
 
 	UPDATE_LOCAL_REGS;
 
+#ifdef RPC_ENABLED
+	if (!REMOTE_Stopped())
+#endif
 	CPUCHECKIRQ;
 
 #ifndef FALCON_CPUASM
@@ -694,6 +704,15 @@ void CPU_GO(int limit)
 #if defined(WRAP_64K) && !defined(PC_PTR)
 		MEMORY_mem[0x10000] = MEMORY_mem[0];
 #endif
+
+#ifdef RPC_ENABLED
+		/* Single-step accounting: when the requested count is exhausted, spill
+		   registers and bail out of CPU_GO at an instruction boundary. */
+		if (REMOTE_StepTick(GET_PC())) {
+			ANTIC_xpos = ANTIC_xpos_limit;   /* end the CPU_GO loop */
+			break;
+		}
+#endif /* RPC_ENABLED */
 
 		insn = GET_CODE_BYTE();
 
@@ -858,6 +877,20 @@ void CPU_GO(int limit)
 			}
 			/* fire breakpoint */
 			PC--;
+#ifdef RPC_ENABLED
+			if (REMOTE_Enabled()) {
+				/* Remote-controlled: ignore the breakpoint the machine was just resumed from;
+				   otherwise stop at this instruction boundary (PC = breakpoint address) and
+				   leave CPU_GO instead of entering the interactive monitor. */
+				if (REMOTE_SkipBreak(GET_PC())) {
+					PC++;
+					goto no_breakpoint;
+				}
+				REMOTE_OnBreak();
+				ANTIC_xpos = ANTIC_xpos_limit;
+				break;
+			}
+#endif
 			DO_BREAK;
 			goto breakpoint_return;
 		no_breakpoint:

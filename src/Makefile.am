@@ -308,6 +308,9 @@ endif
 if WANT_R_IO_DEVICE
 atari800_SOURCES += rdevice.c rdevice.h
 endif
+if WANT_RPC_ENABLED
+atari800_SOURCES += remote.c remote.h
+endif
 
 
 if CONFIGURE_TARGET_LIBATARI800

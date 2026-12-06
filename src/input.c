@@ -31,6 +31,7 @@
 #include "cpu.h"
 #include "gtia.h"
 #include "input.h"
+#include "remote.h"
 #include "akey.h"
 #include "log.h"
 #include "memory.h"
@@ -612,6 +613,9 @@ void INPUT_Frame(void)
 #endif
 		if ((INPUT_joy_autofire[i] == INPUT_AUTOFIRE_FIRE && !TRIG_input[i]) || (INPUT_joy_autofire[i] == INPUT_AUTOFIRE_CONT))
 			TRIG_input[i] = (Atari800_nframes & 2) ? 1 : 0;
+#ifdef RPC_ENABLED
+		REMOTE_OverrideJoy(i, &STICK[i], &TRIG_input[i]);
+#endif
 	}
 #ifdef EVENT_RECORDING
 	if(recording){

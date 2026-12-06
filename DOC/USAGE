@@ -245,6 +245,8 @@ Command line options
 -screenshots <pattern>Set filename pattern for screenshots
 -showspeed            Show percentage of actual speed
 -turbo                Run at max speed (Turbo mode)
+-rpc <path>           Open a remote control socket at <path> (only if configured
+                      with --enable-rpc; see tools/rpc/README.md)
 
 -sound                Enable sound
 -nosound              Disable sound
