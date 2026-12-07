@@ -79,6 +79,7 @@
 #include "log.h"
 #include "memory.h"
 #include "monitor.h"
+#include "remote.h"
 #ifdef IDE
 #  include "ide.h"
 #endif
@@ -768,6 +769,11 @@ int Atari800_Initialise(int *argc, char *argv[])
 			else if (strcmp(argv[i], "-bpc") == 0)
 				if (i_a) MONITOR_BPC(argv[++i]); else a_m = TRUE;
 #endif /* MONITOR_BREAK */
+#ifdef RPC_ENABLED
+			else if (strcmp(argv[i], "-rpc") == 0) {
+				if (i_a) REMOTE_Init(argv[++i]); else a_m = TRUE;
+			}
+#endif /* RPC_ENABLED */
 #ifdef HAVE_DOWNLOAD
 			else if (strcmp(argv[i], "-download-roms") == 0) {
 				static const char *rom_exts[] = {".rom", NULL};
@@ -839,6 +845,9 @@ int Atari800_Initialise(int *argc, char *argv[])
 #endif
 #ifdef MONITOR_HINTS
 					Log_print("\t-label-file <f>  Load monitor labels from file <f>");
+#endif
+#ifdef RPC_ENABLED
+					Log_print("\t-rpc <path>      Open a remote control socket at <path> (see tools/rpc)");
 #endif
 					Log_print("\t-v               Show version/release number");
 #ifdef HAVE_DOWNLOAD
@@ -1170,7 +1179,11 @@ int Atari800_Exit(int run_monitor)
 		/* We'd better save the configuration before calling the *_Exit() functions -
 		   there's a danger that they might change some emulator settings (unless
 		   we're using libatari800). */
-		if (CFG_save_on_exit)
+		if (CFG_save_on_exit
+#ifdef RPC_ENABLED
+		    && !REMOTE_Enabled()   /* a remote-controlled emulator must not persist its session (e.g. the last cartridge) */
+#endif
+		   )
 			CFG_WriteConfig();
 #endif
 
@@ -1444,6 +1457,10 @@ static void basic_frame(void)
 
 void Atari800_Frame(void)
 {
+#ifdef RPC_ENABLED
+	if (REMOTE_Frame())
+		return;   /* RPC: machine is paused; do not advance this frame */
+#endif
 #ifndef BASIC
 	static int refresh_counter = 0;
 
