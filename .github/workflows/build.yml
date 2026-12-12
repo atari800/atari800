@@ -376,7 +376,7 @@ jobs:
 
   build-macos-arm64:
     name: Build on MacOS (arm64 slice)
-    runs-on: macos-14
+    runs-on: macos-15
 
     env:
       HOMEBREW_NO_AUTO_UPDATE: 1
@@ -391,8 +391,9 @@ jobs:
         # configure identically: AC_CHECK_LIB would otherwise silently
         # enable PNG screenshots/codecs and MP3 recording on whatever
         # runner happens to have them, diverging the dep closure below.
-        brew install sdl2-compat sdl3 automake readline libpng lame
-        brew list --versions sdl2-compat sdl3 automake readline libpng lame
+        brew install automake readline libpng lame
+        brew list --versions automake readline libpng lame
+        .github/scripts/install-sdl2-framework.sh "$RUNNER_TEMP/sdl2"
     - name: autogen
       run: ./autogen.sh
     - name: build arm64 slice
@@ -400,13 +401,13 @@ jobs:
         # Point the build at Homebrew kegs explicitly: /usr/local is in
         # Apple's default search paths but /opt/homebrew (ARM) is not,
         # so without this ARM configure checks silently miss brew libs.
-        SDL2_COMPAT_PREFIX=$(brew --prefix sdl2-compat)
-        export SDL2_CONFIG="$SDL2_COMPAT_PREFIX/bin/sdl2-config"
+        SDL2_PREFIX="$RUNNER_TEMP/sdl2"
+        export SDL2_CONFIG="$SDL2_PREFIX/bin/sdl2-config"
         BREW_PREFIX=$(brew --prefix)
-        export CPPFLAGS="-I$SDL2_COMPAT_PREFIX/include/SDL2 -I$SDL2_COMPAT_PREFIX/include -I$BREW_PREFIX/include $CPPFLAGS"
-        export LDFLAGS="-L$SDL2_COMPAT_PREFIX/lib -L$BREW_PREFIX/lib $LDFLAGS"
+        export CPPFLAGS="-I$BREW_PREFIX/include $CPPFLAGS"
+        export LDFLAGS="-L$BREW_PREFIX/lib $LDFLAGS"
         mkdir -p macos-slice
-        ./configure --with-sdl2-prefix="$SDL2_COMPAT_PREFIX" --with-opengl --with-video=sdl2 --with-sound=sdl2 --with-mp3=lame >macos-slice/configure.log 2>&1
+        ./configure --with-sdl2-prefix="$SDL2_PREFIX" --with-opengl --with-video=sdl2 --with-sound=sdl2 --with-mp3=lame >macos-slice/configure.log 2>&1
         rc=$?
         tail -25 macos-slice/configure.log
         test $rc -eq 0
@@ -443,33 +444,10 @@ jobs:
             fi
           done < <(deps_of "$1")
         }
-        collect_formula_dylib() {
-          local formula="$1" pattern="$2" prefix lib found=no base out
-          prefix=$(brew --prefix "$formula")
-          for lib in "$prefix"/lib/$pattern; do
-            if [ -f "$lib" ]; then
-              base=$(basename "$lib")
-              out="macos-slice/lib/$base"
-              # collect_libs above may already have staged the same
-              # basename (Homebrew dylibs are read-only, so a plain
-              # second cp fails with "Permission denied"); replace it.
-              rm -f "$out"
-              cp -L "$lib" "$out"
-              chmod +w "$out"
-              found=yes
-            fi
-          done
-          if [ "$found" = no ]; then
-            echo "::error::No $pattern found for $formula"
-            return 1
-          fi
-        }
         collect_libs macos-slice/atari800-arm64
-        collect_formula_dylib sdl2-compat 'libSDL2-*.dylib'
-        collect_formula_dylib sdl3 'libSDL3*.dylib'
         # Only our own formulae: the runners' preinstalled sets
         # (browsers, php, …) legitimately differ and would never match.
-        brew list --versions sdl2-compat sdl3 automake readline libpng lame | sort > macos-slice/brew-versions.txt
+        brew list --versions automake readline libpng lame | sort > macos-slice/brew-versions.txt
         ls macos-slice macos-slice/lib
     - name: Upload arm64 slice
       uses: actions/upload-artifact@v7
@@ -497,8 +475,9 @@ jobs:
         # configure identically: AC_CHECK_LIB would otherwise silently
         # enable PNG screenshots/codecs and MP3 recording on whatever
         # runner happens to have them, diverging the dep closure below.
-        brew install sdl2-compat sdl3 automake readline libpng lame
-        brew list --versions sdl2-compat sdl3 automake readline libpng lame
+        brew install automake readline libpng lame
+        brew list --versions automake readline libpng lame
+        .github/scripts/install-sdl2-framework.sh "$RUNNER_TEMP/sdl2"
     - name: autogen
       run: ./autogen.sh
     - name: build x86_64 slice
@@ -506,13 +485,13 @@ jobs:
         # Point the build at Homebrew kegs explicitly: /usr/local is in
         # Apple's default search paths but /opt/homebrew (ARM) is not,
         # so without this ARM configure checks silently miss brew libs.
-        SDL2_COMPAT_PREFIX=$(brew --prefix sdl2-compat)
-        export SDL2_CONFIG="$SDL2_COMPAT_PREFIX/bin/sdl2-config"
+        SDL2_PREFIX="$RUNNER_TEMP/sdl2"
+        export SDL2_CONFIG="$SDL2_PREFIX/bin/sdl2-config"
         BREW_PREFIX=$(brew --prefix)
-        export CPPFLAGS="-I$SDL2_COMPAT_PREFIX/include/SDL2 -I$SDL2_COMPAT_PREFIX/include -I$BREW_PREFIX/include $CPPFLAGS"
-        export LDFLAGS="-L$SDL2_COMPAT_PREFIX/lib -L$BREW_PREFIX/lib $LDFLAGS"
+        export CPPFLAGS="-I$BREW_PREFIX/include $CPPFLAGS"
+        export LDFLAGS="-L$BREW_PREFIX/lib $LDFLAGS"
         mkdir -p macos-slice
-        ./configure --with-sdl2-prefix="$SDL2_COMPAT_PREFIX" --with-opengl --with-video=sdl2 --with-sound=sdl2 --with-mp3=lame >macos-slice/configure.log 2>&1
+        ./configure --with-sdl2-prefix="$SDL2_PREFIX" --with-opengl --with-video=sdl2 --with-sound=sdl2 --with-mp3=lame >macos-slice/configure.log 2>&1
         rc=$?
         tail -25 macos-slice/configure.log
         test $rc -eq 0
@@ -549,33 +528,10 @@ jobs:
             fi
           done < <(deps_of "$1")
         }
-        collect_formula_dylib() {
-          local formula="$1" pattern="$2" prefix lib found=no base out
-          prefix=$(brew --prefix "$formula")
-          for lib in "$prefix"/lib/$pattern; do
-            if [ -f "$lib" ]; then
-              base=$(basename "$lib")
-              out="macos-slice/lib/$base"
-              # collect_libs above may already have staged the same
-              # basename (Homebrew dylibs are read-only, so a plain
-              # second cp fails with "Permission denied"); replace it.
-              rm -f "$out"
-              cp -L "$lib" "$out"
-              chmod +w "$out"
-              found=yes
-            fi
-          done
-          if [ "$found" = no ]; then
-            echo "::error::No $pattern found for $formula"
-            return 1
-          fi
-        }
         collect_libs macos-slice/atari800-x86_64
-        collect_formula_dylib sdl2-compat 'libSDL2-*.dylib'
-        collect_formula_dylib sdl3 'libSDL3*.dylib'
         # Only our own formulae: the runners' preinstalled sets
         # (browsers, php, …) legitimately differ and would never match.
-        brew list --versions sdl2-compat sdl3 automake readline libpng lame | sort > macos-slice/brew-versions.txt
+        brew list --versions automake readline libpng lame | sort > macos-slice/brew-versions.txt
         ls macos-slice macos-slice/lib
     - name: Upload x86_64 slice
       uses: actions/upload-artifact@v7
@@ -585,7 +541,7 @@ jobs:
 
   package-macos:
     name: Package MacOS (universal)
-    runs-on: macos-14
+    runs-on: macos-15
     needs: [build-macos-arm64, build-macos-x86_64]
 
     steps:
@@ -702,6 +658,14 @@ jobs:
         # Bundle the pre-merged universal (arm64+x86_64) dependency
         # libraries produced from the per-architecture slices.
         cp universal-libs/* "$APP/Contents/lib/"
+
+        # The SDL2 framework is universal already. The executable finds it
+        # through its @executable_path/../Frameworks rpath.
+        .github/scripts/install-sdl2-framework.sh "$RUNNER_TEMP/sdl2"
+        mkdir -p "$APP/Contents/Frameworks"
+        cp -R /Library/Frameworks/SDL2.framework "$APP/Contents/Frameworks/"
+        otool -l "$APP/Contents/MacOS/atari800" | grep -q "path @executable_path/../Frameworks " \
+          || { echo "::error::the executable has no rpath to the bundled frameworks"; exit 1; }
         # Matches Homebrew install paths referenced by either slice: the
         # arm64 slice uses /opt/homebrew, the native Intel slice /usr/local.
         deps_of() {
@@ -737,6 +701,9 @@ jobs:
           local bin="$1" dep base
           while read -r dep; do
             case "$dep" in
+              @rpath/SDL2.framework/*)
+                [ -f "$APP/Contents/Frameworks/${dep#@rpath/}" ] || printf '%s\n' "$dep"
+                ;;
               /opt/homebrew/*|/usr/local/opt/*|/usr/local/Cellar/*|@rpath/*|@loader_path/*|@executable_path/*)
                 base=$(basename "$dep")
                 [ -f "$APP/Contents/lib/$base" ] || printf '%s\n' "$dep"
@@ -832,6 +799,7 @@ jobs:
         # Sign dylibs first, then the executable, then the bundle; verify
         # without swallowing errors.
         find "$APP" -name '*.dylib' -exec codesign --force --sign - {} +
+        codesign --force --sign - "$APP/Contents/Frameworks/SDL2.framework"
         codesign --force --sign - "$APP/Contents/MacOS/atari800"
         codesign --force --deep --sign - "$APP"
         codesign --verify --deep --strict "$APP"
