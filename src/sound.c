@@ -353,6 +353,15 @@ void Sound_Callback(UBYTE *buffer, unsigned int size)
 	FillBuffer(buffer, size);
 	last_audio_write_time = Util_time();
 }
+
+unsigned int Sound_GetBufferedBytes(void)
+{
+	unsigned int fill;
+	PLATFORM_SoundLock();
+	fill = sync_write_pos - sync_read_pos;
+	PLATFORM_SoundUnlock();
+	return fill;
+}
 #else /* !SOUND_CALLBACK */
 /* Write audio to output device. */
 static void WriteOut(void)

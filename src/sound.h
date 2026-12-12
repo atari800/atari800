@@ -69,6 +69,10 @@ int Sound_Setup(void);
 /* Callback function to be called from platform-specific code. Fills audio
    buffer BUFFER with SIZE bytes of audio samples. */
 void Sound_Callback(UBYTE *buffer, unsigned int size);
+
+/* Returns the number of bytes currently waiting in the sound buffer, i.e.
+   how much a Sound_Callback call can deliver without underflow padding. */
+unsigned int Sound_GetBufferedBytes(void);
 #endif /* SOUND_CALLBACK */
 
 /* Read/write to configuration file. */
