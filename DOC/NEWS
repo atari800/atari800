@@ -1,3 +1,56 @@
+Version 7.3.0 (2026/12/12) — command line recording and important bug fixes
+===========================================================================
+
+ Security:
+ ---------
+  * Fixed a heap buffer overflow when unpacking a malicious zip archive
+    downloaded from a URL; sizes stored in the archive are now verified
+    (reported by the Deus Rex research team)
+
+ Core:
+ -----
+  * New options -record-video and -record-audio start recording from
+    the command line, optionally limited to a given time range
+  * Recordings made in turbo mode no longer lose sound
+  * Fixed emulated machine hanging when a program disabled a POKEY timer
+    IRQ just before it fired, e.g. in music players; regression
+    in 7.1.0 (#296)
+  * Fixed playback of recorded input events (-playback): joysticks and
+    triggers were read incorrectly
+  * Fixed emulator hanging on very short gaps in tape images (#295)
+
+ SDL:
+ ----
+  * START, SELECT and OPTION keys stay pressed for as long as they are
+    held, not just for a single frame; regression in 7.2.0 (#300)
+  * -grabmouse and LAlt+M work in SDL2 builds, too (#298)
+  * Fixed window resizing in SDL2 builds
+  * The vertical synchronization setting is respected in SDL2 builds,
+    it used to be always enabled in the software video mode
+  * Fixed colours after switching from OpenGL to software video mode
+    and OpenGL setup when the window gets re-created
+
+ Falcon/FireBee:
+ ---------------
+  * SDL build uses a hardware surface even without -vsync
+  * Requires uSound 2 for building
+
+ Binary packages:
+ ----------------
+  * macOS: the application now contains the official SDL2 framework;
+    macOS 15 or newer is required
+  * Windows: the ready-made 32-bit package (win32-no-network) is no
+    longer provided because MSYS2, used for building it, has dropped
+    the necessary 32-bit libraries. The emulator itself still supports
+    32-bit Windows, you just need to build it yourself
+
+ Build/CI:
+ ---------
+  * Event playback is tested in "make check"
+  * macOS packages are built on macOS 15, the Intel one much faster
+  * Fixed detection of SDL2 in configure
+
+
 Version 7.2.1 (2026/09/13) — build fixes
 ========================================
 

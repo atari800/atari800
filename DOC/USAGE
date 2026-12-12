@@ -207,6 +207,13 @@ Command line options
 -playback <filename>  Playback input from <filename>
 -playbacknoexit       Don't exit the emulator after playback finishes
 
+-record-video [<start>:|:<end>|<start>:<end>]
+                      Record video (like Alt+V does) for the whole run, or
+                      only from <start> and/or to <end>, in seconds of
+                      emulated time (the colon is required)
+-record-audio [<start>:|:<end>|<start>:<end>]
+                      Record sound (like Alt+W does), the same way
+
 -refresh <rate>       Set screen refresh rate
 -ntsc-artif none|ntsc-old|ntsc-new|ntsc-full
                       Set video artifacting emulation mode for NTSC.
