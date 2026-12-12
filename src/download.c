@@ -123,7 +123,7 @@ const char *Download_And_Extract(const char *url, const char *exts[], const char
 					unsigned int cd_total = ReadLE16(buf.data + i + 10);
 					size_t cd_pos = cd_offset;
 					unsigned int j;
-					for (j = 0; j < cd_total && cd_pos + 46 <= buf.size; j++) {
+					for (j = 0; j < cd_total && cd_pos <= buf.size && buf.size - cd_pos >= 46; j++) {
 						unsigned int fn_len;
 						unsigned int ef_len;
 						unsigned int cm_len;
@@ -187,6 +187,15 @@ const char *Download_And_Extract(const char *url, const char *exts[], const char
 
 			offset += header_size;
 
+			/* The sizes come from the archive, don't trust them: the data must lie
+			   inside the downloaded buffer and a stored entry must also fit
+			   the uncomp_size bytes long output buffer. */
+			if (comp_size > buf.size - offset
+			    || (compression == 0 && comp_size > uncomp_size)) {
+				free(name);
+				break;
+			}
+
 			if (comp_size > 0 || uncomp_size > 0) {
 				out_data = malloc(uncomp_size > 0 ? uncomp_size : 1);
 				if (out_data == NULL) {
@@ -216,6 +225,7 @@ const char *Download_And_Extract(const char *url, const char *exts[], const char
 				}
 
 				if (out_size > 0
+				    && name_len > 0
 				    && name[name_len - 1] != '/'
 				    && strstr(name, "__MACOSX") == NULL
 				    && HasAnyExt(name, exts)) {
