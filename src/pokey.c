@@ -279,6 +279,11 @@ void POKEY_PutByte(UWORD addr, UBYTE byte)
 		printf("WR: IRQEN = %x, PC = %x\n", POKEY_IRQEN, PC);
 #endif
 		POKEY_IRQST |= ~byte & 0xf7;	/* Reset disabled IRQs except XMTDONE */
+#ifdef NEW_CYCLE_EXACT
+		/* Also drop disabled timer IRQs still waiting for their exact cycle,
+		   otherwise CPU_IRQ would get asserted with no source to clear it. */
+		POKEY_irq_pending_mask &= byte;
+#endif
 		if ((~POKEY_IRQST & POKEY_IRQEN) == 0 && PBI_IRQ == 0 && PIA_IRQ == 0)
 			CPU_IRQ = 0;
 		else
