@@ -2306,7 +2306,7 @@ int PLATFORM_Exit(int run_monitor)
 
 void PLATFORM_DisplayScreen(void)
 {
-	static char status_line[64];
+	static char status_line[320];
 	int update_status_line = FALSE;
 
 	if (!invisible) {
