@@ -836,6 +836,10 @@ jobs:
       run:
         shell: msys2 {0}
 
+    env:
+      SDL2_VERSION: 2.32.10
+      SDL2_SHA256: 83a5d74012311edc3c0d40ea6faecbe57ad692aa033fa5dc273cc937e3938ff2
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
@@ -852,7 +856,6 @@ jobs:
             autoconf
             automake
             libtool
-            mingw-w64-x86_64-SDL2
             mingw-w64-x86_64-readline
             mingw-w64-x86_64-libpng
             mingw-w64-x86_64-nsis
@@ -860,11 +863,26 @@ jobs:
             mingw-w64-x86_64-curl-winssl
             zip
 
+      # The SDL2 package of MSYS2 is sdl2-compat now: it loads SDL3.dll at run
+      # time, which ldd does not see, so 7.3.0 was released without that file.
+      - name: Install the official SDL2
+        run: |
+          curl -sSfL --retry 3 -o SDL2.tar.gz \
+            "https://github.com/libsdl-org/SDL/releases/download/release-$SDL2_VERSION/SDL2-devel-$SDL2_VERSION-mingw.tar.gz"
+          echo "$SDL2_SHA256  SDL2.tar.gz" | sha256sum -c -
+          mkdir -p /opt/sdl2
+          tar xzf SDL2.tar.gz -C /opt/sdl2 --strip-components=2 "SDL2-$SDL2_VERSION/x86_64-w64-mingw32"
+          rm SDL2.tar.gz
+          test "$(/opt/sdl2/bin/sdl2-config --version)" = "$SDL2_VERSION"
+
       - name: Run autoreconf
         run: autoreconf -fiv
 
       - name: Configure project
-        run: ./configure --with-video=sdl2 --with-sound=sdl2 --with-mp3=lame
+        run: |
+          # configure runs its test programs, they need to find SDL2.dll
+          export PATH="/opt/sdl2/bin:$PATH"
+          ./configure --with-sdl2-prefix=/opt/sdl2 --with-video=sdl2 --with-sound=sdl2 --with-mp3=lame
 
       - name: Build project
         run: make -j$(nproc)
@@ -873,6 +891,12 @@ jobs:
         run: |
           if [ ! -f src/atari800.exe ]; then
             echo "Build failed"
+            exit 1
+          fi
+          export PATH="/opt/sdl2/bin:$PATH"
+          ldd src/atari800.exe
+          if ! ldd src/atari800.exe | grep '/opt/sdl2/bin/SDL2\.dll' >/dev/null; then
+            echo "::error::atari800.exe does not use the official SDL2.dll"
             exit 1
           fi
           echo "Build succeeded"
@@ -904,8 +928,15 @@ jobs:
           echo "VERSION=$V" >> $GITHUB_ENV
           mkdir -p pkg/act pkg/doc
           cp src/atari800.exe pkg/
+          # ldd needs to find SDL2.dll, too
+          export PATH="/opt/sdl2/bin:$PATH"
           ldd src/atari800.exe | grep '\/mingw64\/bin\/' | \
             awk '{print $3}' | xargs -I{} cp {} pkg/
+          cp /opt/sdl2/bin/SDL2.dll pkg/
+          if grep -qi 'sdl2-compat' pkg/SDL2.dll; then
+            echo "::error::SDL2.dll is sdl2-compat, which needs SDL3.dll"
+            exit 1
+          fi
           cp README.TXT pkg/
           cp act/*.act pkg/act/
           cp data/atari800.ico pkg/
