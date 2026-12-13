@@ -1,3 +1,18 @@
+Version 7.3.1 (2026/12/13) — fixed Windows package
+==================================================
+
+ Binary packages:
+ ----------------
+  * Windows: fixed the 7.3.0 package that did not start without SDL3.dll
+    installed; it contains the official SDL2 library again
+
+ X11:
+ ----
+  * Fixed buffer overflow when showing the disk drive status in the
+    window title
+  * Fixed building of the X11 targets (--target=x11 and x11-shm)
+
+
 Version 7.3.0 (2026/12/12) — command line recording and important bug fixes
 ===========================================================================
 
