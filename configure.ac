@@ -908,6 +908,7 @@ if [[ "$a8_target" = libatari800 ]]; then
     WANT_MONITOR_TRACE=no
     WANT_MONITOR_ANSI=no
     WANT_MONITOR_UTF8=no
+    WANT_RPC_ENABLED=no
 else
     A8_OPTION(monitorasm,yes,
               [Provide an assembler in the monitor (default=ON)],
@@ -954,6 +955,26 @@ else
               [Support UTF-8 for printing ATASCII characters in the monitor (default=ON)],
               MONITOR_UTF8,[Define to use UTF-8 in the monitor.]
              )
+
+    A8_OPTION(rpc,no,
+              [Remote control socket (-rpc) for scripts and editors (default=OFF)],
+              RPC_ENABLED,[Define to enable the -rpc remote control socket.]
+             )
+    if [[ "$WANT_RPC_ENABLED" = "yes" ]]; then
+        if [[ "$WANT_MONITOR_BREAK" != "yes" ]]; then
+            AC_MSG_ERROR([--enable-rpc requires --enable-monitorbreak])
+        fi
+        if [[ "$with_video" = no ]]; then
+            AC_MSG_ERROR([--enable-rpc needs a video backend to capture the screen (not --with-video=no)])
+        fi
+        AC_CHECK_HEADERS([sys/un.h],,[AC_MSG_ERROR([--enable-rpc requires UNIX-domain sockets (sys/un.h)])])
+        AC_SEARCH_LIBS([pthread_create],[pthread],,[AC_MSG_ERROR([--enable-rpc requires POSIX threads])])
+        dnl Remote breakpoints use the user-defined breakpoint table.
+        if [[ "$WANT_MONITOR_BREAKPOINTS" != "yes" ]]; then
+            WANT_MONITOR_BREAKPOINTS=yes
+            AC_DEFINE(MONITOR_BREAKPOINTS,1,[Define to activate user-defined breakpoints.])
+        fi
+    fi
 fi
 
 if [[ "$WANT_EVENT_RECORDING" != "no" ]]; then
@@ -1442,6 +1463,7 @@ if [[ "$SUPPORTS_RDEVICE" = "yes" ]]; then
     fi
 fi
 AM_CONDITIONAL([WANT_R_IO_DEVICE], test "$WANT_R_IO_DEVICE" = "yes")
+AM_CONDITIONAL([WANT_RPC_ENABLED], test "$WANT_RPC_ENABLED" = "yes")
 
 dnl Treat compiler warnings as errors. Appended here, after every
 dnl target-specific CFLAGS assignment, so that none of them can drop it.
@@ -1500,6 +1522,7 @@ echo "Using Altirra BIOS ROM?...............: $WANT_EMUOS_ALTIRRA"
 echo "Using the monitor assembler?..........: $WANT_MONITOR_ASSEMBLER"
 echo "Using code breakpoints and history?...: $WANT_MONITOR_BREAK"
 echo "Using user-defined breakpoints?.......: $WANT_MONITOR_BREAKPOINTS"
+echo "Using remote control (-rpc) socket?...: $WANT_RPC_ENABLED"
 echo "Using monitor hints?..................: $WANT_MONITOR_HINTS"
 echo "Using 6502 opcode profiling?..........: $WANT_MONITOR_PROFILE"
 echo "Using TRACE monitor command?..........: $WANT_MONITOR_TRACE"

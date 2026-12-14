@@ -28,6 +28,7 @@ extern int MONITOR_ret_nesting;
 
 extern const UBYTE MONITOR_optype6502[256];
 
+UWORD MONITOR_ShowInstruction(FILE *fp, UWORD pc);
 void MONITOR_Exit(void);
 void MONITOR_ShowState(FILE *fp, UWORD pc, UBYTE a, UBYTE x, UBYTE y, UBYTE s,
                 char n, char v, char z, char c);
@@ -62,7 +63,7 @@ typedef struct {
 	UWORD m_addr; /* only for MEM: */
 } MONITOR_breakpoint_cond;
 
-#define MONITOR_BREAKPOINT_TABLE_MAX  20
+#define MONITOR_BREAKPOINT_TABLE_MAX  64
 extern MONITOR_breakpoint_cond MONITOR_breakpoint_table[MONITOR_BREAKPOINT_TABLE_MAX];
 extern int MONITOR_breakpoint_table_size;
 extern int MONITOR_breakpoints_enabled;

@@ -975,6 +975,12 @@ static void show_state(void)
 		(char) ((CPU_regP & CPU_Z_FLAG) ? 'Z' : '-'), (char) ((CPU_regP & CPU_C_FLAG) ? 'C' : '-'));
 }
 
+/* Exported for the RPC interface: disassemble one instruction to fp, return the next PC. */
+UWORD MONITOR_ShowInstruction(FILE *fp, UWORD pc)
+{
+	return show_instruction(fp, pc);
+}
+
 static UWORD disassemble(UWORD addr)
 {
 	int count = 24;
