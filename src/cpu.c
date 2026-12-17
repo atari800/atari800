@@ -37,8 +37,6 @@
 	Define PC_PTR to emulate 6502 Program Counter using UBYTE *.
 	Define PREFETCH_CODE to always fetch 2 bytes after the opcode.
 	Define WRAP_64K to correctly emulate instructions that wrap at 64K.
-	Define WRAP_ZPAGE to prevent incorrect access to the address 0x0100 in zeropage
-	indirect mode.
 
 
 	Limitations & Known bugs
@@ -235,11 +233,8 @@ void CPU_PutStatus(void)
 }
 
 /* Addressing modes */
-#ifdef WRAP_ZPAGE
+/* A pointer at $ff takes its high byte from $00, not $0100 */
 #define zGetWord(x) (MEMORY_dGetByte(x) + (MEMORY_dGetByte((UBYTE) ((x) + 1)) << 8))
-#else
-#define zGetWord(x) MEMORY_dGetWord(x)
-#endif
 #ifdef PREFETCH_CODE
 #if defined(WORDS_BIGENDIAN) || !defined(WORDS_UNALIGNED_OK)
 #warning PREFETCH_CODE is efficient only on little-endian machines with WORDS_UNALIGNED_OK
