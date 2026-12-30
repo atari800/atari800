@@ -1191,6 +1191,12 @@ void SDL_VIDEO_GL_DisplayScreen(void)
 	else {
 		sy = a / a0;
 	}
+	if (currently_rotated) {
+		// SetOrtho() scales before rotating
+		float tmp = sx;
+		sx = sy;
+		sy = tmp;
+	}
 
 	int keep = VIDEOMODE_GetKeepAspect();
 	if (keep == VIDEOMODE_KEEP_ASPECT_REAL) {
