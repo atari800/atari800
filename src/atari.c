@@ -1589,8 +1589,19 @@ void Atari800_Frame(void)
 			else
 				Atari800_display_screen = FALSE;
 		}
-		else
+		else {
+			if (Atari800_turbo && Atari800_turbo_speed > 100) {
+				/* Draw frames at the normal rate, otherwise waiting for
+				   the vertical sync would slow the emulation down. */
+				static int draw_counter = 0;
+				draw_counter += 100;
+				if (draw_counter >= Atari800_turbo_speed)
+					draw_counter %= Atari800_turbo_speed;
+				else
+					Atari800_display_screen = FALSE;
+			}
 			Atari800_Sync();
+		}
 #endif /* BENCHMARK */
 #endif /* LIBATARI800 */
 }
