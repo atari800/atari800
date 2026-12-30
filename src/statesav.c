@@ -122,6 +122,16 @@ static void GetGZErrorText(void)
 	Log_print("State file I/O failed.");
 }
 
+/* There is no gzFile to ask for the error when opening failed. */
+static void LogOpenError(const char *filename, const char *action)
+{
+#if defined(HAVE_STRERROR) && defined(HAVE_ERRNO_H)
+	Log_print("Could not open %s for state %s: %s", filename, action, strerror(errno));
+#else
+	Log_print("Could not open %s for state %s.", filename, action);
+#endif
+}
+
 /* Value is memory location of data, num is number of type to save */
 void StateSav_SaveUBYTE(const UBYTE *data, int num)
 {
@@ -340,8 +350,7 @@ int StateSav_SaveAtariState(const char *filename, const char *mode, UBYTE SaveVe
 
 	StateFile = GZOPEN(filename, mode);
 	if (StateFile == NULL) {
-		Log_print("Could not open %s for state save.", filename);
-		GetGZErrorText();
+		LogOpenError(filename, "save");
 		return FALSE;
 	}
 	if (GZWRITE(StateFile, "ATARI800", 8) == 0) {
@@ -428,8 +437,7 @@ int StateSav_ReadAtariState(const char *filename, const char *mode)
 
 	StateFile = GZOPEN(filename, mode);
 	if (StateFile == NULL) {
-		Log_print("Could not open %s for state read.", filename);
-		GetGZErrorText();
+		LogOpenError(filename, "read");
 		return FALSE;
 	}
 
