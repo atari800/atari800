@@ -519,6 +519,22 @@ static void SetVideoMode(VIDEOMODE_resolution_t *res, VIDEOMODE_MODE_t display_m
 	PLATFORM_SetVideoMode(res, windowed, display_mode, rotate);
 }
 
+/* Computes VIDEOMODE_dest_width/height again after SetVideoMode(), which finds
+   out VIDEOMODE_dest_scale_factor and rotates RES. */
+static void RecomputeVideoArea(VIDEOMODE_resolution_t *res, VIDEOMODE_resolution_t const *screen_res,
+                               VIDEOMODE_MODE_t display_mode, unsigned int out_w, unsigned int out_h, int rotate)
+{
+	double mult_w, mult_h;
+	if (rotate)
+		RotateResolution(res);
+	ComputeVideoArea(res, screen_res, display_mode, out_w, out_h, &mult_w, &mult_h, rotate, VIDEOMODE_dest_scale_factor);
+	if (rotate) {
+		unsigned int tmp = VIDEOMODE_dest_width;
+		VIDEOMODE_dest_width = VIDEOMODE_dest_height;
+		VIDEOMODE_dest_height = tmp;
+	}
+}
+
 /* Sets up the fullscreen video mode. */
 static int UpdateVideoFullscreen(void)
 {
@@ -546,7 +562,7 @@ static int UpdateVideoFullscreen(void)
 	CropVideoArea(&res, &out_w, &out_h, mult_w, mult_h);
 #if SDL2
 	SetVideoMode(&res, display_mode, out_w, out_h, FALSE, rotate);
-	ComputeVideoArea(&res, res_for_mode, display_mode, out_w, out_h, &mult_w, &mult_h, rotate, VIDEOMODE_dest_scale_factor);
+	RecomputeVideoArea(&res, res_for_mode, display_mode, out_w, out_h, rotate);
 #else
 	SetVideoMode(&res, display_mode, out_w, out_h, FALSE, rotate);
 #endif
@@ -589,7 +605,7 @@ static int UpdateVideoWindowed(int window_resized)
 	}
 	SetVideoMode(&res, display_mode, out_w, out_h, TRUE, rotate);
 
-	ComputeVideoArea(&res, &desk_res, display_mode, out_w, out_h, &mult_w, &mult_h, rotate, VIDEOMODE_dest_scale_factor);
+	RecomputeVideoArea(&res, &desk_res, display_mode, out_w, out_h, rotate);
 	/*TODO:
 	  CropVideoArea(max_res, &out_w, &out_h, mult_w, mult_h);*/
 	return TRUE;

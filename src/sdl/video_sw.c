@@ -738,11 +738,25 @@ static void DisplayRotated(void)
 	unsigned int x, y;
 	register Uint32 *start32 = (Uint32 *) SDL_VIDEO_screen->pixels + SDL_VIDEO_screen->pitch / 4 * VIDEOMODE_dest_offset_top + VIDEOMODE_dest_offset_left / 2;
 	int pitch4 = SDL_VIDEO_screen->pitch / 4 - VIDEOMODE_dest_width / 2;
-	UBYTE *screen = (UBYTE *)Screen_atari + Screen_WIDTH * VIDEOMODE_src_offset_top + VIDEOMODE_src_offset_left;
+	/* The rightmost column of the source is displayed at the top. */
+	UBYTE *screen = (UBYTE *)Screen_atari + Screen_WIDTH * VIDEOMODE_src_offset_top + VIDEOMODE_src_offset_left + VIDEOMODE_src_width - 1;
+	if (SDL_VIDEO_screen->format->BitsPerPixel == 32) {
+		start32 = (Uint32 *) SDL_VIDEO_screen->pixels + SDL_VIDEO_screen->pitch / 4 * VIDEOMODE_dest_offset_top + VIDEOMODE_dest_offset_left;
+		for (y = 0; y < VIDEOMODE_dest_height; y++) {
+			UBYTE *src = screen - y;
+			for (x = 0; x < VIDEOMODE_dest_width; x++) {
+				start32[x] = SDL_PALETTE_buffer.bpp32[*src];
+				src += Screen_WIDTH;
+			}
+			start32 += SDL_VIDEO_screen->pitch / 4;
+		}
+		return;
+	}
 	for (y = 0; y < VIDEOMODE_dest_height; y++) {
+		UBYTE *src = screen - y;
 		for (x = 0; x < VIDEOMODE_dest_width / 2; x++) {
-			Uint8 left = screen[Screen_WIDTH * (x * 2) + VIDEOMODE_src_width - y];
-			Uint8 right = screen[Screen_WIDTH * (x * 2 + 1) + VIDEOMODE_src_width - y];
+			Uint8 left = src[Screen_WIDTH * (x * 2)];
+			Uint8 right = src[Screen_WIDTH * (x * 2 + 1)];
 #ifdef WORDS_BIGENDIAN
 			*start32++ = (SDL_PALETTE_buffer.bpp16[left] << 16) + SDL_PALETTE_buffer.bpp16[right];
 #else
