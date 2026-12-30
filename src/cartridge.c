@@ -133,6 +133,7 @@ static void set_bank_809F(int main, int old_state)
 /* XEGS_8F_64 */
 static void set_bank_XEGS_8F_64(void)
 {
+	MEMORY_Cart809fEnable();
 	if (active_cart->state & 0x08)
 		MEMORY_CopyFromCart(0x8000, 0x9fff, active_cart->image + (active_cart->state & ~0x08) * 0x2000);
 	else
