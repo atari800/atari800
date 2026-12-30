@@ -858,7 +858,7 @@ jobs:
             libtool
             mingw-w64-x86_64-readline
             mingw-w64-x86_64-libpng
-            mingw-w64-x86_64-nsis
+            mingw-w64-ucrt-x86_64-nsis
             mingw-w64-x86_64-lame
             mingw-w64-x86_64-curl-winssl
             zip
@@ -944,7 +944,8 @@ jobs:
           cp DOC/INSTALL pkg/doc/INSTALL.txt
           cp DOC/NEWS pkg/doc/NEWS.txt
           cp DOC/USAGE pkg/doc/USAGE.txt
-          makensis -DVERSION=$V -DPLATFORM=win64 atari800.nsi
+          # the MINGW64 environment of MSYS2 has no NSIS any more
+          /ucrt64/bin/makensis -DVERSION=$V -DPLATFORM=win64 atari800.nsi
           (cd pkg && zip -r "../atari800-${V}-win64.zip" .)
 
       - name: Verify installer
