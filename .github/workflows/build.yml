@@ -26,7 +26,7 @@ jobs:
       run: |
         apt-get update
         apt-get install -y build-essential autoconf automake libtool pkg-config \
-          libsdl2-dev libmp3lame-dev libreadline-dev libgl1-mesa-dev libpng-dev libcurl4-openssl-dev curl ca-certificates git gh
+          libsdl2-dev libmp3lame-dev libreadline-dev libgl1-mesa-dev libpng-dev libcurl4-openssl-dev curl ca-certificates git
     - name: autogen
       run: ./autogen.sh
     - name: configure
@@ -111,13 +111,6 @@ jobs:
       with:
         name: atari800-linux-appimage
         path: Atari800-*.AppImage
-    - name: Attach to release
-      if: startsWith(github.ref, 'refs/tags/ATARI800_')
-      env:
-        GH_TOKEN: ${{ github.token }}
-      run: |
-        gh release create "$GITHUB_REF_NAME" --repo ${{ github.repository }} 2>/dev/null || true
-        gh release upload "$GITHUB_REF_NAME" Atari800-*-x86_64.AppImage --clobber --repo ${{ github.repository }}
 
   build-falcon:
     name: Build for ${{ matrix.title }}
@@ -252,13 +245,6 @@ jobs:
       with:
         name: atari800-${{ env.VERSION }}-falcon_and_firebee
         path: atari800-*-falcon_and_firebee.zip
-    - name: Attach to release
-      if: startsWith(github.ref, 'refs/tags/ATARI800_')
-      env:
-        GH_TOKEN: ${{ github.token }}
-      run: |
-        gh release create "$GITHUB_REF_NAME" 2>/dev/null || true
-        gh release upload "$GITHUB_REF_NAME" atari800-*-falcon_and_firebee.zip --clobber
 
   build-linux-i386:
     name: Build on Linux i386
@@ -366,13 +352,6 @@ jobs:
       with:
         name: atari800-linux-i386-appimage
         path: Atari800-*.AppImage
-    - name: Attach to release
-      if: startsWith(github.ref, 'refs/tags/ATARI800_')
-      env:
-        GH_TOKEN: ${{ github.token }}
-      run: |
-        gh release create "$GITHUB_REF_NAME" 2>/dev/null || true
-        gh release upload "$GITHUB_REF_NAME" Atari800-*-i386.AppImage --clobber
 
   build-macos-arm64:
     name: Build on MacOS (arm64 slice)
@@ -815,13 +794,6 @@ jobs:
       with:
         name: atari800-macos-universal-dmg
         path: Atari800-*-macos-universal.dmg
-    - name: Attach to release
-      if: startsWith(github.ref, 'refs/tags/ATARI800_')
-      env:
-        GH_TOKEN: ${{ github.token }}
-      run: |
-        gh release create "$GITHUB_REF_NAME" 2>/dev/null || true
-        gh release upload "$GITHUB_REF_NAME" Atari800-*-macos-universal.dmg --clobber
     - name: Archive Atari800 binary
       uses: actions/upload-artifact@v7
       with:
@@ -972,11 +944,43 @@ jobs:
         with:
           name: atari800-${{ env.VERSION }}-win64-installer
           path: atari800-*-win64.exe
-      - name: Attach to release
-        if: startsWith(github.ref, 'refs/tags/ATARI800_')
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh release create "$GITHUB_REF_NAME" 2>/dev/null || true
-          gh release upload "$GITHUB_REF_NAME" atari800-*-win64.exe atari800-*-win64.zip --clobber
+
+  # Tags get a draft release, to be completed and published by hand. A manual
+  # run with a version only checks the packages.
+  release:
+    name: Draft release
+    needs: [build-amd64, build-linux-i386, package-falcon, package-macos, build-windows-msys2]
+    # macOS may be missing: rerunning its failed jobs runs this one again
+    if: >-
+      !cancelled() &&
+      (startsWith(github.ref, 'refs/tags/ATARI800_') || inputs.version != '') &&
+      needs.build-amd64.result == 'success' &&
+      needs.build-linux-i386.result == 'success' &&
+      needs.package-falcon.result == 'success' &&
+      needs.build-windows-msys2.result == 'success'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+
+    steps:
+    - uses: actions/checkout@v7
+    - name: Download packages
+      uses: actions/download-artifact@v7
+      with:
+        path: artifacts
+    - name: Create draft release
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+        INPUT_VERSION: ${{ inputs.version }}
+      run: |
+        TAG=
+        case "$GITHUB_REF" in
+          refs/tags/ATARI800_*) TAG=$GITHUB_REF_NAME ;;
+        esac
+        V=$INPUT_VERSION
+        if [ -z "$V" ]; then
+          V=${TAG#ATARI800_}
+          V=${V//_/.}
+        fi
+        bash .github/scripts/release.sh artifacts "$V" "$TAG"
