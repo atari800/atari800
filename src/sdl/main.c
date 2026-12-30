@@ -205,7 +205,9 @@ int main(int argc, char **argv)
 				osk_consol_mask = 0;
 		}
 		if (INPUT_key_code == AKEY_KEYB) {
+#ifdef SOUND
 			Sound_Pause();
+#endif
 			UI_BASIC_in_kbui = TRUE;
 			INPUT_key_code = UI_BASIC_OnScreenKeyboard(NULL, Atari800_machine_type);
 			UI_BASIC_in_kbui = FALSE;
@@ -220,7 +222,9 @@ int main(int argc, char **argv)
 			while (PLATFORM_Keyboard() != AKEY_NONE)
 				Atari800_Sync();
 
+#ifdef SOUND
 			Sound_Continue();
+#endif
 		}
 #endif
 		SDL_INPUT_Mouse();
