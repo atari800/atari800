@@ -125,7 +125,7 @@ vec4 get_pixel_intensity(vec2 pos, vec2 next, vec3 left, vec3 middle, vec3 right
 	vec3 transparency;
 
 	// simulate continuous raster line between adjacent pixels by ignoring diff.x distance
-	if (leftOn && diff.x < 0.0 && diff.x > -1.0) {
+	if (leftOn && diff.x < 0.0 && diff.x >= -1.0) {
 		vec3 diff = abs(middle - left);
 		transparency = vert + horz * diff;
 	}
