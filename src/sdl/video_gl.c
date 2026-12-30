@@ -781,9 +781,9 @@ static const GLushort indices[] =
 
 static void SDL_set_up_uvs(void) {
 	float min_u	= 0.0f;
-	float max_u	= (float)VIDEOMODE_custom_horizontal_area / TEX_WIDTH;
+	float max_u	= (float)VIDEOMODE_actual_width / TEX_WIDTH;
 	float min_v	= 0.0f;
-	float max_v	= (float)VIDEOMODE_custom_vertical_area / TEX_HEIGHT;
+	float max_v	= (float)VIDEOMODE_src_height / TEX_HEIGHT;
 	const GLfloat uvs[] = {
 		min_u, min_v,
 		max_u, min_v,
@@ -978,9 +978,6 @@ int SDL_VIDEO_GL_SetVideoMode(VIDEOMODE_resolution_t const *res, int windowed, V
 			free(fragmentShader);
 
 			SDL_set_up_opengl();
-		}
-		else {
-			SDL_set_up_uvs();
 #endif
 		}
 		pbo_available = InitGlPbo();
@@ -1026,6 +1023,8 @@ int SDL_VIDEO_GL_SetVideoMode(VIDEOMODE_resolution_t const *res, int windowed, V
 	}
 
 #if SDL2
+	/* The width of the picture depends on the display mode. */
+	SDL_set_up_uvs();
 	gl.Viewport(0, 0, screen_width, screen_height);
 #else
 	gl.Viewport(VIDEOMODE_dest_offset_left, VIDEOMODE_dest_offset_top, VIDEOMODE_dest_width, VIDEOMODE_dest_height);
@@ -1179,8 +1178,10 @@ void SDL_VIDEO_GL_DisplayScreen(void)
 
 	gl.BindVertexArray(vaos[0]);
 	float sx = 1.0f, sy = 1.0f;
-	float vw = VIDEOMODE_custom_horizontal_area;
-	float vh = VIDEOMODE_custom_vertical_area;
+	// The NTSC filter and the 80-column modes output pixels of half width
+	float pixel_w = SDL_VIDEO_current_display_mode == VIDEOMODE_MODE_NORMAL ? 1.0f : 0.5f;
+	float vw = VIDEOMODE_actual_width * pixel_w;
+	float vh = VIDEOMODE_src_height;
 	// Screen aspect ratio adjustment
 	float a = (float)screen_width / screen_height;
 	float a0 = currently_rotated ? vh / vw : vw / vh;
@@ -1193,7 +1194,7 @@ void SDL_VIDEO_GL_DisplayScreen(void)
 
 	int keep = VIDEOMODE_GetKeepAspect();
 	if (keep == VIDEOMODE_KEEP_ASPECT_REAL) {
-		float ar = VIDEOMODE_GetPixelAspectRatio(VIDEOMODE_MODE_NORMAL);
+		float ar = VIDEOMODE_GetPixelAspectRatio(SDL_VIDEO_current_display_mode) / pixel_w;
 		if (ar > 1.0) {
 			sy /= ar;
 		}
@@ -1206,7 +1207,7 @@ void SDL_VIDEO_GL_DisplayScreen(void)
 	SetOrtho(proj, sx * zoom_factor, sy * zoom_factor, currently_rotated ? 90 : 0);
 
 	gl.UniformMatrix4fv(sh_vp_matrix, 1, GL_FALSE, &proj[0][0]);
-	gl.Uniform2f(sh_resolution, vw, vh);
+	gl.Uniform2f(sh_resolution, VIDEOMODE_actual_width, VIDEOMODE_src_height);
 
 	float scanlinesFactor = SDL_VIDEO_interpolate_scanlines ? SDL_VIDEO_scanlines_percentage / 100.0f : 0.0f;
 	gl.Uniform1f(sh_scanlines, scanlinesFactor);
