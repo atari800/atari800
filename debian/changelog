@@ -1,3 +1,13 @@
+atari800 (7.3.3) unstable; urgency=medium
+
+  * New upstream version 7.3.3
+  * Fixed the NTSC filter and 80-column modes with hardware acceleration
+  * Fixed the turbo speed multiplier with vertical synchronization
+  * Fixed the rotated display
+  * Fixed writes to the ROM of the XEGS 64 KB cartridge (type 67)
+
+ -- Antonin Kral  <A.Kral@sh.cvut.cz>  Thu, 31 Dec 2026 12:00:00 +0000
+
 atari800 (7.3.2) unstable; urgency=medium
 
   * New upstream version 7.3.2

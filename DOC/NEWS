@@ -1,3 +1,24 @@
+Version 7.3.3 (2026/12/31) — fixed NTSC filter, turbo speed and rotated display
+===============================================================================
+
+ Core:
+ -----
+  * Fixed the turbo speed multiplier with vertical synchronization: the
+    emulation was limited to the refresh rate of the display (#301)
+  * The XEGS 64 KB cartridge (banks 8-15, type 67) is no longer writable
+    at $8000-$9FFF (reported by Avery Lee, #311)
+
+ SDL:
+ ----
+  * Fixed the NTSC filter and the 80-column modes with hardware
+    acceleration in SDL2: only the left part of the picture was shown,
+    stretched (#302)
+  * Fixed the picture being too small with hardware acceleration in SDL2
+    when the window is smaller than the picture
+  * Fixed the rotated display (-rotate90): garbled in SDL2 and cut off in
+    SDL1 without hardware acceleration, distorted with it
+
+
 Version 7.3.2 (2026/12/30) — fixed dark vertical lines and CPU emulation
 ========================================================================
 

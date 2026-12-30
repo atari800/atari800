@@ -1,5 +1,5 @@
 '\" t
-.TH ATARI800 1 "2026-12-30" "Atari800 7.3.2"
+.TH ATARI800 1 "2026-12-31" "Atari800 7.3.3"
 
 .SH NAME
 atari800 \- emulator of Atari 8-bit computers and the 5200 console

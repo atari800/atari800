@@ -1,7 +1,7 @@
 !include "MUI2.nsh"
 
 !ifndef VERSION
-  !define VERSION "7.3.2"
+  !define VERSION "7.3.3"
 !endif
 !ifndef PLATFORM
   !define PLATFORM "win64"
