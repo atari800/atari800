@@ -372,7 +372,7 @@ static void UpdateCustomStretch(void)
 /* Computes VIDEOMODE_dest_width/height based on various parameters. */
 static void ComputeVideoArea(VIDEOMODE_resolution_t const *res, VIDEOMODE_resolution_t const *screen_res,
                              VIDEOMODE_MODE_t display_mode, unsigned int out_w, unsigned int out_h,
-                             double *mult_w, double *mult_h, int rotate, double scale)
+                             double *mult_w, double *mult_h, int rotate)
 {
 	double asp_ratio;
 	/* asp_ratio = <Atari pixel aspect ratio>/<host pixel aspect ratio>.
@@ -457,8 +457,8 @@ static void ComputeVideoArea(VIDEOMODE_resolution_t const *res, VIDEOMODE_resolu
 
 		}
 	}
-	VIDEOMODE_dest_width = *mult_w * out_w * scale;
-	VIDEOMODE_dest_height = *mult_h * out_h * scale;
+	VIDEOMODE_dest_width = *mult_w * out_w;
+	VIDEOMODE_dest_height = *mult_h * out_h;
 }
 
 static void CropVideoArea(VIDEOMODE_resolution_t const *screen_res, unsigned int *out_w, unsigned int *out_h, double mult_w, double mult_h)
@@ -517,21 +517,10 @@ static void SetVideoMode(VIDEOMODE_resolution_t *res, VIDEOMODE_MODE_t display_m
 	if (display_mode <= VIDEOMODE_MODE_LASTWITHHUD)
 		SetScreenVisible();
 	PLATFORM_SetVideoMode(res, windowed, display_mode, rotate);
-}
-
-/* Computes VIDEOMODE_dest_width/height again after SetVideoMode(), which finds
-   out VIDEOMODE_dest_scale_factor and rotates RES. */
-static void RecomputeVideoArea(VIDEOMODE_resolution_t *res, VIDEOMODE_resolution_t const *screen_res,
-                               VIDEOMODE_MODE_t display_mode, unsigned int out_w, unsigned int out_h, int rotate)
-{
-	double mult_w, mult_h;
-	if (rotate)
-		RotateResolution(res);
-	ComputeVideoArea(res, screen_res, display_mode, out_w, out_h, &mult_w, &mult_h, rotate, VIDEOMODE_dest_scale_factor);
-	if (rotate) {
-		unsigned int tmp = VIDEOMODE_dest_width;
-		VIDEOMODE_dest_width = VIDEOMODE_dest_height;
-		VIDEOMODE_dest_height = tmp;
+	if (PLATFORM_SupportsVideomode(display_mode, TRUE, rotate)) {
+		/* The scale factor is only known now. */
+		VIDEOMODE_dest_width *= VIDEOMODE_dest_scale_factor;
+		VIDEOMODE_dest_height *= VIDEOMODE_dest_scale_factor;
 	}
 }
 
@@ -558,14 +547,9 @@ static int UpdateVideoFullscreen(void)
 
 	GetOutArea(&out_w, &out_h, display_mode);
 	UpdateCustomStretch();
-	ComputeVideoArea(&res, res_for_mode, display_mode, out_w, out_h, &mult_w, &mult_h, rotate, 1);
+	ComputeVideoArea(&res, res_for_mode, display_mode, out_w, out_h, &mult_w, &mult_h, rotate);
 	CropVideoArea(&res, &out_w, &out_h, mult_w, mult_h);
-#if SDL2
 	SetVideoMode(&res, display_mode, out_w, out_h, FALSE, rotate);
-	RecomputeVideoArea(&res, res_for_mode, display_mode, out_w, out_h, rotate);
-#else
-	SetVideoMode(&res, display_mode, out_w, out_h, FALSE, rotate);
-#endif
 	return TRUE;
 }
 
@@ -591,7 +575,7 @@ static int UpdateVideoWindowed(int window_resized)
 
 	GetOutArea(&out_w, &out_h, display_mode);
 	UpdateCustomStretch();
-	ComputeVideoArea(&res, &desk_res, display_mode, out_w, out_h, &mult_w, &mult_h, rotate, 1);
+	ComputeVideoArea(&res, &desk_res, display_mode, out_w, out_h, &mult_w, &mult_h, rotate);
 	if (window_resized || maximised)
 		/* If the window was user-resized we don't allow it to grow, only shrink. */
 		max_res = &res;
@@ -604,8 +588,6 @@ static int UpdateVideoWindowed(int window_resized)
 		res.height = VIDEOMODE_dest_height;
 	}
 	SetVideoMode(&res, display_mode, out_w, out_h, TRUE, rotate);
-
-	RecomputeVideoArea(&res, &desk_res, display_mode, out_w, out_h, rotate);
 	/*TODO:
 	  CropVideoArea(max_res, &out_w, &out_h, mult_w, mult_h);*/
 	return TRUE;

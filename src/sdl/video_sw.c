@@ -735,35 +735,20 @@ static void DisplayBIT3(void)
 
 static void DisplayRotated(void)
 {
-	unsigned int x, y;
-	register Uint32 *start32 = (Uint32 *) SDL_VIDEO_screen->pixels + SDL_VIDEO_screen->pitch / 4 * VIDEOMODE_dest_offset_top + VIDEOMODE_dest_offset_left / 2;
-	int pitch4 = SDL_VIDEO_screen->pitch / 4 - VIDEOMODE_dest_width / 2;
+	int x, y;
+	int bpp = SDL_VIDEO_screen->format->BytesPerPixel;
+	Uint8 *pixels = (Uint8 *) SDL_VIDEO_screen->pixels + SDL_VIDEO_screen->pitch * VIDEOMODE_dest_offset_top + VIDEOMODE_dest_offset_left * bpp;
 	/* The rightmost column of the source is displayed at the top. */
 	UBYTE *screen = (UBYTE *)Screen_atari + Screen_WIDTH * VIDEOMODE_src_offset_top + VIDEOMODE_src_offset_left + VIDEOMODE_src_width - 1;
-	if (SDL_VIDEO_screen->format->BitsPerPixel == 32) {
-		start32 = (Uint32 *) SDL_VIDEO_screen->pixels + SDL_VIDEO_screen->pitch / 4 * VIDEOMODE_dest_offset_top + VIDEOMODE_dest_offset_left;
-		for (y = 0; y < VIDEOMODE_dest_height; y++) {
-			UBYTE *src = screen - y;
-			for (x = 0; x < VIDEOMODE_dest_width; x++) {
-				start32[x] = SDL_PALETTE_buffer.bpp32[*src];
-				src += Screen_WIDTH;
-			}
-			start32 += SDL_VIDEO_screen->pitch / 4;
+	for (y = 0; y < (int)VIDEOMODE_dest_height; y++) {
+		for (x = 0; x < (int)VIDEOMODE_dest_width; x++) {
+			UBYTE c = screen[Screen_WIDTH * x - y];
+			if (bpp == 4)
+				((Uint32 *) pixels)[x] = SDL_PALETTE_buffer.bpp32[c];
+			else
+				((Uint16 *) pixels)[x] = SDL_PALETTE_buffer.bpp16[c];
 		}
-		return;
-	}
-	for (y = 0; y < VIDEOMODE_dest_height; y++) {
-		UBYTE *src = screen - y;
-		for (x = 0; x < VIDEOMODE_dest_width / 2; x++) {
-			Uint8 left = src[Screen_WIDTH * (x * 2)];
-			Uint8 right = src[Screen_WIDTH * (x * 2 + 1)];
-#ifdef WORDS_BIGENDIAN
-			*start32++ = (SDL_PALETTE_buffer.bpp16[left] << 16) + SDL_PALETTE_buffer.bpp16[right];
-#else
-			*start32++ = (SDL_PALETTE_buffer.bpp16[right] << 16) + SDL_PALETTE_buffer.bpp16[left];
-#endif
-		}
-		start32 += pitch4;
+		pixels += SDL_VIDEO_screen->pitch;
 	}
 }
 
