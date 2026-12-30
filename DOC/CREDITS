@@ -76,6 +76,9 @@ David Dahlstrom <ddahlstrom@charter.net>
 Nir Dary <ndary@bigfoot.com>
     - detailed information about OSS, Williams, XEGS and MegaCart cartridges
 
+Izzet Emre Demir
+    - fix of zero page indirect addressing in the CPU emulation
+
 Andrey Dj <djdron@gmail.com>
     - Raspberry Pi support
 
@@ -206,6 +209,9 @@ Tom Hunt
 Jakub Husak
     - support for SIC! cartridge mapping (wihout the flash programming
       feature)
+
+Sebastian Igielski
+    - fixes of vsync, window resizing and video mode switching in SDL2
 
 Gerhard Janka <gerhard.janka@siemens.at>
     - cpu_m68k.asm corrections and improvements

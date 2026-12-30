@@ -64,11 +64,14 @@ Version 7.3.0 (2026/12/12) — command line recording and important bug fixes
   * START, SELECT and OPTION keys stay pressed for as long as they are
     held, not just for a single frame; regression in 7.2.0 (#300)
   * -grabmouse and LAlt+M work in SDL2 builds, too (#298)
-  * Fixed window resizing in SDL2 builds
+  * Fixed window resizing in SDL2 builds (by Sebastian Igielski, #287,
+    #303)
   * The vertical synchronization setting is respected in SDL2 builds,
     it used to be always enabled in the software video mode
+    (by Sebastian Igielski, #286)
   * Fixed colours after switching from OpenGL to software video mode
     and OpenGL setup when the window gets re-created
+    (by Sebastian Igielski, #288, #289)
 
  Falcon/FireBee:
  ---------------
