@@ -1,3 +1,12 @@
+atari800 (7.3.2) unstable; urgency=medium
+
+  * New upstream version 7.3.2
+  * Fixed dark vertical lines with hardware acceleration in SDL2
+  * Fixed zero page indirect addressing with the pointer at $FF
+  * Exit with an error if the -run or -state file cannot be loaded
+
+ -- Antonin Kral  <A.Kral@sh.cvut.cz>  Wed, 30 Dec 2026 12:00:00 +0000
+
 atari800 (7.3.1) unstable; urgency=medium
 
   * New upstream version 7.3.1

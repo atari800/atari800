@@ -1,3 +1,28 @@
+Version 7.3.2 (2026/12/30) — fixed dark vertical lines and CPU emulation
+========================================================================
+
+ Core:
+ -----
+  * Fixed the (zp,X) and (zp),Y addressing modes with the pointer at $FF:
+    its high byte is read from $00, not from $0100 (by İzzet Emre Demir,
+    #307). The assembler CPU core for Falcon still behaves the old way
+  * The emulator exits with an error when the file given with -run or
+    -state cannot be loaded (#308, #309)
+  * Logs the reason why a state file could not be opened
+
+ SDL:
+ ----
+  * Fixed dark vertical lines in the picture at some window sizes with
+    hardware acceleration and CRT beam shape, both enabled by default
+    in SDL2 builds (reported by Avery Lee, the author of Altirra, #310)
+  * Fixed building without sound (--with-sound=no)
+
+ Build/CI:
+ ---------
+  * Windows: the installer is built with NSIS from the UCRT64 packages
+    of MSYS2, as it is no longer available for MINGW64
+
+
 Version 7.3.1 (2026/12/13) — fixed Windows package
 ==================================================
 
