@@ -1045,6 +1045,10 @@ elif [[ "$a8_target" != "ps2" -a "$a8_target" != "android" ]]; then
                 AC_MSG_ERROR([--with-sound=dossb was given, but host system is not DOS!])
             fi
         fi
+        if [[ "$with_video" = sdl ]] && [[ "$with_sound" = check -o "$with_sound" = yes ]]; then
+            dnl SDL2 cannot be used together with SDL.
+            with_sound=sdl
+        fi
         if [[ "$with_sound" = check -o "$with_sound" = yes -o "$with_sound" = sdl2 ]]; then
             TRY_USE_SDL2()
             if [[ "$a8_use_sdl2" = yes ]]; then
