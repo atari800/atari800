@@ -1180,6 +1180,8 @@ void SDL_VIDEO_GL_DisplayScreen(void)
 	float sx = 1.0f, sy = 1.0f;
 	// The NTSC filter and the 80-column modes output pixels of half width
 	float pixel_w = SDL_VIDEO_current_display_mode == VIDEOMODE_MODE_NORMAL ? 1.0f : 0.5f;
+	if (VIDEOMODE_GetKeepAspect() == VIDEOMODE_KEEP_ASPECT_REAL)
+		pixel_w = VIDEOMODE_GetPixelAspectRatio(SDL_VIDEO_current_display_mode);
 	float vw = VIDEOMODE_actual_width * pixel_w;
 	float vh = VIDEOMODE_src_height;
 	// Screen aspect ratio adjustment
@@ -1196,17 +1198,6 @@ void SDL_VIDEO_GL_DisplayScreen(void)
 		float tmp = sx;
 		sx = sy;
 		sy = tmp;
-	}
-
-	int keep = VIDEOMODE_GetKeepAspect();
-	if (keep == VIDEOMODE_KEEP_ASPECT_REAL) {
-		float ar = VIDEOMODE_GetPixelAspectRatio(SDL_VIDEO_current_display_mode) / pixel_w;
-		if (ar > 1.0) {
-			sy /= ar;
-		}
-		else {
-			sx *= ar;
-		}
 	}
 
 	float proj[4][4];
