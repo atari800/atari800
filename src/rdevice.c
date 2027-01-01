@@ -994,7 +994,9 @@ void RDevice_CLOS(void)
   CPU_ClrN;
   concurrent = 0;
   bufend = 0;
-  close(rdev_fd);
+  /* Closing R: doesn't hang up the network connection */
+  if(RDevice_serial_enabled)
+    close(rdev_fd);
 }
 
 /*---------------------------------------------------------------------------
@@ -1253,12 +1255,12 @@ void RDevice_STAT(void)
 #else
         retval = fcntl( sock, F_SETFL, O_NONBLOCK);
 #endif /* HAVE_WINDOWS_H */
-        len = sizeof ( struct sockaddr_in );
         /*bufend = 0;*/
         snprintf(MESSAGE, sizeof(MESSAGE), "R%d: Listening on port %d...", devnum, portnum);
         DBG_APRINT(MESSAGE);
       }
 
+      len = sizeof ( struct sockaddr_in );
       rdev_fd = accept ( sock, (struct sockaddr *)&peer_in, &len );
       if(rdev_fd != -1)
       {
