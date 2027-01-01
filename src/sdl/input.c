@@ -1163,6 +1163,9 @@ int PLATFORM_Keyboard(void)
 #if SDL2
 		case SDL_TEXTINPUT:
  			lastuni = *event.text.text;
+			/* leave a KEYUP that is already queued for the next call,
+			   otherwise the key would be released before it is used */
+			keyboad_event_found = TRUE;
 			break;
 
 		case SDL_JOYDEVICEADDED:
