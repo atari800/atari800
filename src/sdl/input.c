@@ -2369,9 +2369,8 @@ int SDL_INPUT_Initialise(int *argc, char *argv[])
 			}
 		}
 		/* Apply smart defaults per port when not configured:
-		   Each port tries the next available host joystick, falling back to keyboard.
 		   Port 0: first joy -> Keyboard 1
-		   Port 1: next unused joy -> Keyboard 2 */
+		   Port 1: next unused joy -> none (Keyboard 2 would steal normal keys) */
 		if (joy_port_mode[0] == JOY_MODE_UNDEFINED)
 			SDL_INPUT_SetPortMode(0, n_host_joys > 0 ? JOY_MODE_HOST_JOY : JOY_MODE_KBD0, 0);
 		if (joy_port_mode[1] == JOY_MODE_UNDEFINED) {
@@ -2381,7 +2380,7 @@ int SDL_INPUT_Initialise(int *argc, char *argv[])
 			if (j < n_host_joys)
 				SDL_INPUT_SetPortMode(1, JOY_MODE_HOST_JOY, j);
 			else
-				SDL_INPUT_SetPortMode(1, JOY_MODE_KBD1, 0);
+				SDL_INPUT_SetPortMode(1, JOY_MODE_NONE, 0);
 		}
 		if (joy_port_mode[2] == JOY_MODE_UNDEFINED)
 			SDL_INPUT_SetPortMode(2, JOY_MODE_NONE, 0);
